@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社区名称转拼音首字母工具</title>
+    <!-- 使用可靠的CDN链接 -->
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.19.2/dist/index.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .description {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+
+        .input-area, .output-area {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+            textarea:focus {
+                outline: none;
+                border-color: #3498db;
+                box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+            }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        #change {
+            background-color: #3498db;
+            color: white;
+        }
+
+            #change:hover {
+                background-color: #2980b9;
+                transform: translateY(-2px);
+            }
+
+        #copy {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+            #copy:hover {
+                background-color: #27ae60;
+                transform: translateY(-2px);
+            }
+
+        #clear {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+            #clear:hover {
+                background-color: #c0392b;
+                transform: translateY(-2px);
+            }
+
+        .example {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+        }
+
+            .example h3 {
+                color: #2c3e50;
+                margin-bottom: 12px;
+            }
+
+            .example p {
+                margin-bottom: 8px;
+                color: #555;
+            }
+
+        .stats {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #f1f8ff;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        .error {
+            color: #e74c3c;
+        }
+
+        .success {
+            color: #2ecc71;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            button {
+                flex: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>社区名称转拼音首字母工具</h1>
+        <p class="description">输入社区名称（每行一个），点击"转换"按钮获取拼音首字母</p>
+
+        <div class="input-area">
+            <label for="institution">输入社区名称（每行一个）：</label>
+            <textarea id="institution" placeholder="例如：
+荷花池社区
+望京街道
+朝阳门社区"></textarea>
+        </div>
+
+        <div class="buttons">
+            <button id="change">转换</button>
+            <button id="copy">复制结果</button>
+            <button id="clear">清空</button>
+        </div>
+
+        <div class="output-area">
+            <label for="output">转换结果：</label>
+            <textarea id="output" readonly></textarea>
+            <div class="stats" id="stats"></div>
+        </div>
+
+        <div class="example">
+            <h3>使用示例：</h3>
+            <p>输入：荷花池社区 → 输出：hhcsq</p>
+            <p>输入：望京街道 → 输出：wjjd</p>
+            <p>输入：朝阳门社区 → 输出：cymsq</p>
+        </div>
+    </div>
+
+    <script>
+        // 等待页面加载完成
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('页面加载完成，拼音库已加载:', typeof pinyinPro !== 'undefined');
+
+            // 转换按钮事件
+            document.querySelector("#change").addEventListener("click", () => {
+                const institution = document.querySelector("#institution");
+                const output = document.querySelector("#output");
+                const stats = document.querySelector("#stats");
+
+                stats.innerHTML = "";
+
+                if (!institution.value.trim()) {
+                    stats.innerHTML = '<div class="error">请输入要转换的社区名称</div>';
+                    return;
+                }
+
+                const lines = institution.value.split('\n').filter(line => line.trim() !== "");
+                const results = [];
+
+                try {
+                    lines.forEach(line => {
+                        // 使用pinyin-pro库进行转换
+                        const result = pinyinPro.pinyin(line, {
+                            pattern: 'first',
+                            toneType: 'none',
+                            type: 'array'
+                        }).map(char => {
+                            // 将翘舌音转为平舌音
+                            if (char === 'zh') return 'z';
+                            if (char === 'ch') return 'c';
+                            if (char === 'sh') return 's';
+                            return char;
+                        }).join('');
+
+                        results.push(result);
+                    });
+
+                    output.value = results.join('\n');
+                    stats.innerHTML = `<div class="success">转换完成：共 ${lines.length} 项</div>`;
+
+                } catch (error) {
+                    console.error('转换错误:', error);
+                    stats.innerHTML = `<div class="error">转换失败：${error.message}</div>`;
+                }
+            });
+
+            // 复制按钮事件
+            document.querySelector("#copy").addEventListener("click", () => {
+                const output = document.querySelector("#output");
+
+                if (!output.value.trim()) {
+                    document.querySelector("#stats").innerHTML = '<div class="error">没有内容可复制</div>';
+                    return;
+                }
+
+                output.select();
+                document.execCommand("copy");
+                document.querySelector("#stats").innerHTML = '<div class="success">已复制到剪贴板！</div>';
+            });
+
+            // 清空按钮事件
+            document.querySelector("#clear").addEventListener("click", () => {
+                document.querySelector("#institution").value = "";
+                document.querySelector("#output").value = "";
+                document.querySelector("#stats").innerHTML = "";
+            });
+        });
+    </script>
+</body>
+</html>
